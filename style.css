@@ -882,3 +882,84 @@ h1 {
         max-height: 240px;
     }
 }
+
+/* ===== 手机端体验增强 ===== */
+@media (max-width: 640px) {
+    html {
+        -webkit-text-size-adjust: 100%;
+    }
+
+    h1 {
+        font-size: 26px;
+    }
+
+    .head-actions {
+        gap: 10px;
+    }
+
+    .ghost-button,
+    .tab,
+    .add-button,
+    .save-button,
+    .cancel-button,
+    .edit-button,
+    .delete-button {
+        min-height: 44px;
+        font-size: 14px;
+    }
+
+    .head-actions .ghost-button {
+        flex: 1 1 auto;
+        min-width: 0;
+        text-align: center;
+    }
+
+    .tabs {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+    }
+
+    .tab {
+        width: 100%;
+        text-align: center;
+        padding: 10px 0;
+    }
+
+    .toolbar-right {
+        gap: 12px;
+    }
+
+    .card {
+        padding: 16px;
+    }
+
+    .card-title {
+        font-size: 17px;
+    }
+
+    .card-summary {
+        font-size: 14px;
+    }
+
+    .modal-overlay {
+        align-items: flex-end;
+        padding: 0;
+    }
+
+    .modal-box {
+        width: 100%;
+        max-width: 100%;
+        border-radius: 14px 14px 0 0;
+        max-height: 85vh;
+        padding: 24px 18px calc(28px + env(safe-area-inset-bottom));
+    }
+
+    .login-box {
+        max-width: 100%;
+    }
+
+    .detail-title {
+        font-size: 22px;
+    }
+}
