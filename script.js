@@ -1,13 +1,7 @@
 const SUPABASE_URL = "https://sqjprvmwjnhdvrgnvybs.supabase.co";  // 换成你的 Project URL
 const SUPABASE_KEY = "sb_publishable_vKihRq4eJdq18GYzLCgZFQ_OZ2BMZ23";        // 换成你的 Publishable key
 
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-    auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-        detectSessionInUrl: false
-    }
-});
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const entriesBox = document.getElementById("entries");
 const searchInput = document.getElementById("search-input");
@@ -18,12 +12,15 @@ const addButton = document.getElementById("add-button");
 const cancelButton = document.getElementById("cancel-button");
 const entryForm = document.getElementById("entry-form");
 const formHeading = document.getElementById("form-heading");
+const formStatus = document.getElementById("form-status");
 const formType = document.getElementById("form-type");
 const formTitle = document.getElementById("form-title");
 const formCreator = document.getElementById("form-creator");
 const formDate = document.getElementById("form-date");
 const formRating = document.getElementById("form-rating");
+const formSummary = document.getElementById("form-summary");
 const formNote = document.getElementById("form-note");
+const formImage = document.getElementById("form-image");
 const exportButton = document.getElementById("export-button");
 const importButton = document.getElementById("import-button");
 const importInput = document.getElementById("import-input");
@@ -33,6 +30,17 @@ const loginForm = document.getElementById("login-form");
 const loginEmail = document.getElementById("login-email");
 const loginPassword = document.getElementById("login-password");
 const loginCancel = document.getElementById("login-cancel");
+const loginModal = document.getElementById("login-modal");
+const loginClose = document.getElementById("login-close");
+const homeView = document.getElementById("home-view");
+const listView = document.getElementById("list-view");
+const backButton = document.getElementById("back-button");
+const listTitle = document.getElementById("list-title");
+const todoCount = document.getElementById("todo-count");
+const doneCount = document.getElementById("done-count");
+const detailModal = document.getElementById("detail-modal");
+const detailClose = document.getElementById("detail-close");
+const detailContent = document.getElementById("detail-content");
 
 const typeInfo = {
     book:  { label: "阅读", creatorLabel: "作者" },
@@ -41,6 +49,8 @@ const typeInfo = {
 };
 
 let records = [];
+let currentView = "home";
+let currentStatus = "todo";
 let currentFilter = "all";
 let editingId = null;
 let isLoggedIn = false;
@@ -76,7 +86,6 @@ async function init() {
         records = await loadRecords();
     }
 
-    updateStats();
     updateAuthUI();
 }
 
@@ -92,31 +101,25 @@ function stars(rating) {
     return result;
 }
 
-function adminButtons(item) {
-    if (!isLoggedIn) {
-        return "";
-    }
-    return `
-    <div class="card-actions">
-      <button class="edit-button" data-id="${item.id}">编辑</button>
-      <button class="delete-button" data-id="${item.id}">删除</button>
-    </div>
-  `;
+function autoResizeNote() {
+    formNote.style.height = "auto";
+    formNote.style.height = formNote.scrollHeight + "px";
 }
 
 function cardHtml(item) {
     const info = typeInfo[item.type];
     return `
-    <article class="card ${item.type}">
+    <article class="card ${item.type}" data-id="${item.id}">
+      ${item.image
+        ? `<img class="card-image" src="${item.image}" alt="${item.title}" />`
+        : `<div class="card-image card-image-placeholder">${info.label}</div>`}
       <div class="card-top">
         <span class="badge">${info.label}</span>
-        <span class="date">${item.date}</span>
+        <span class="date">${item.date || ""}</span>
       </div>
       <h2 class="card-title">${item.title}</h2>
-      <p class="card-creator">${info.creatorLabel}：${item.creator}</p>
       <div class="stars">${stars(item.rating)}</div>
-      <p class="card-note">${item.note}</p>
-      ${adminButtons(item)}
+      <p class="card-summary">${item.summary || ""}</p>
     </article>
   `;
 }
@@ -136,33 +139,68 @@ function compare(a, b) {
     return 0;
 }
 
-function updateStats() {
-    let book = 0;
-    let movie = 0;
-    let game = 0;
-    for (const item of records) {
-        if (item.type === "book") {
-            book = book + 1;
-        } else if (item.type === "movie") {
-            movie = movie + 1;
+function setActiveTab(filter) {
+    for (const t of tabs) {
+        if (t.dataset.filter === filter) {
+            t.classList.add("is-active");
         } else {
-            game = game + 1;
+            t.classList.remove("is-active");
         }
     }
-    document.getElementById("stat-total").textContent = records.length;
-    document.getElementById("stat-book").textContent = book;
-    document.getElementById("stat-movie").textContent = movie;
-    document.getElementById("stat-game").textContent = game;
+}
+
+function showHome() {
+    currentView = "home";
+    homeView.hidden = false;
+    listView.hidden = true;
+    render();
+}
+
+function showList(status) {
+    currentStatus = status;
+    currentView = "list";
+    currentFilter = "all";
+    setActiveTab("all");
+    formStatus.value = status;
+    listTitle.textContent = status === "todo" ? "To Do" : "Done";
+    homeView.hidden = true;
+    listView.hidden = false;
+    render();
 }
 
 function render() {
+    if (currentView === "home") {
+        renderHome();
+    } else {
+        renderList();
+    }
+}
+
+function renderHome() {
+    let todo = 0;
+    let done = 0;
+    for (const item of records) {
+        if ((item.status || "done") === "todo") {
+            todo = todo + 1;
+        } else {
+            done = done + 1;
+        }
+    }
+    todoCount.textContent = todo;
+    doneCount.textContent = done;
+}
+
+function renderList() {
     const keyword = searchInput.value.trim().toLowerCase();
 
     const shown = records.filter(function (item) {
+        if ((item.status || "done") !== currentStatus) {
+            return false;
+        }
         if (currentFilter !== "all" && item.type !== currentFilter) {
             return false;
         }
-        const text = (item.title + item.creator + item.note).toLowerCase();
+        const text = (item.title + " " + (item.creator || "") + " " + (item.summary || "") + " " + (item.note || "")).toLowerCase();
         if (keyword && text.indexOf(keyword) === -1) {
             return false;
         }
@@ -178,6 +216,57 @@ function render() {
 
     entriesBox.innerHTML = html;
     empty.hidden = shown.length > 0;
+}
+
+function openDetail(id) {
+    const item = records.find(function (r) {
+        return r.id === id;
+    });
+    if (!item) {
+        return;
+    }
+
+    const info = typeInfo[item.type];
+    const admin = isLoggedIn
+        ? `
+      <div class="detail-actions">
+        <button class="edit-button" data-id="${item.id}">编辑</button>
+        <button class="delete-button" data-id="${item.id}">删除</button>
+      </div>`
+        : "";
+
+    detailContent.innerHTML = `
+    ${item.image ? `<img class="detail-image" src="${item.image}" alt="${item.title}" />` : ""}
+    <div class="detail-badges">
+      <span class="badge badge-${item.type}">${info.label}</span>
+      <span class="badge badge-status">${(item.status || "done") === "todo" ? "To Do" : "Done"}</span>
+    </div>
+    <h2 class="detail-title">${item.title}</h2>
+    ${item.creator ? `<p class="detail-creator">${info.creatorLabel}：${item.creator}</p>` : ""}
+    ${item.date ? `<p class="detail-date">日期：${item.date}</p>` : ""}
+    <div class="stars">${stars(item.rating)}</div>
+    ${item.summary ? `<p class="detail-summary">${item.summary}</p>` : ""}
+    <p class="detail-note">${item.note || ""}</p>
+    ${admin}
+  `;
+
+    detailModal.hidden = false;
+}
+
+async function uploadImage(file) {
+    const nameParts = file.name.split(".");
+    const ext = nameParts.length > 1 ? nameParts[nameParts.length - 1] : "jpg";
+    const path = makeId() + "." + ext;
+
+    const { error } = await db.storage.from("images").upload(path, file);
+    if (error) {
+        console.error("图片上传失败", error.message);
+        alert("图片上传失败，请重试");
+        return "";
+    }
+
+    const { data } = db.storage.from("images").getPublicUrl(path);
+    return data.publicUrl;
 }
 
 async function addRecord(data) {
@@ -211,7 +300,6 @@ async function handleDelete(id) {
     }
     await removeRecord(id);
     records = await loadRecords();
-    updateStats();
     render();
 }
 
@@ -224,21 +312,27 @@ function startEdit(id) {
     }
 
     editingId = id;
+    formStatus.value = item.status || "done";
     formType.value = item.type;
     formTitle.value = item.title;
-    formCreator.value = item.creator;
-    formDate.value = item.date;
+    formCreator.value = item.creator || "";
+    formDate.value = item.date || "";
     formRating.value = String(item.rating);
-    formNote.value = item.note;
+    formSummary.value = item.summary || "";
+    formNote.value = item.note || "";
 
     formHeading.textContent = "编辑记录";
     entryForm.hidden = false;
     addButton.textContent = "－ 收起";
+
+    autoResizeNote();
 }
 
 function resetForm() {
     editingId = null;
     entryForm.reset();
+    formNote.style.height = "";
+    formStatus.value = currentStatus;
     entryForm.hidden = true;
     addButton.textContent = "＋ 新增";
     formHeading.textContent = "新增一条记录";
@@ -249,7 +343,7 @@ function updateAuthUI() {
     importButton.hidden = !isLoggedIn;
     loginButton.hidden = isLoggedIn;
     logoutButton.hidden = !isLoggedIn;
-    loginForm.hidden = true;
+    loginModal.hidden = true;
     if (!isLoggedIn) {
         resetForm();
     }
@@ -284,7 +378,6 @@ async function importRecords(file) {
             }
             await db.from("records").insert(data);
             records = await loadRecords();
-            updateStats();
             render();
             alert("导入成功");
         } catch (error) {
@@ -295,19 +388,25 @@ async function importRecords(file) {
     reader.readAsText(file);
 }
 
+for (const panel of document.querySelectorAll(".status-panel")) {
+    panel.addEventListener("click", function () {
+        showList(panel.dataset.status);
+    });
+}
+
+backButton.addEventListener("click", showHome);
+
 for (const tab of tabs) {
     tab.addEventListener("click", function () {
         currentFilter = tab.dataset.filter;
-        for (const t of tabs) {
-            t.classList.remove("is-active");
-        }
-        tab.classList.add("is-active");
+        setActiveTab(currentFilter);
         render();
     });
 }
 
 searchInput.addEventListener("input", render);
 sortSelect.addEventListener("change", render);
+formNote.addEventListener("input", autoResizeNote);
 
 addButton.addEventListener("click", function () {
     if (entryForm.hidden) {
@@ -323,13 +422,30 @@ cancelButton.addEventListener("click", resetForm);
 entryForm.addEventListener("submit", async function (event) {
     event.preventDefault();
 
+    let image = "";
+    if (editingId) {
+        const existing = records.find(function (r) {
+            return r.id === editingId;
+        });
+        if (existing && existing.image) {
+            image = existing.image;
+        }
+    }
+
+    if (formImage.files.length > 0) {
+        image = await uploadImage(formImage.files[0]);
+    }
+
     const data = {
+        status: formStatus.value,
         type: formType.value,
         title: formTitle.value.trim(),
         creator: formCreator.value.trim(),
         date: formDate.value,
         rating: Number(formRating.value),
-        note: formNote.value.trim()
+        summary: formSummary.value.trim(),
+        note: formNote.value.trim(),
+        image: image
     };
 
     if (editingId) {
@@ -339,20 +455,39 @@ entryForm.addEventListener("submit", async function (event) {
     }
 
     records = await loadRecords();
-    updateStats();
     render();
     resetForm();
 });
 
 entriesBox.addEventListener("click", function (event) {
+    const card = event.target.closest(".card");
+    if (!card) {
+        return;
+    }
+    openDetail(card.dataset.id);
+});
+
+detailClose.addEventListener("click", function () {
+    detailModal.hidden = true;
+});
+
+detailModal.addEventListener("click", function (event) {
+    if (event.target === detailModal) {
+        detailModal.hidden = true;
+    }
+});
+
+detailContent.addEventListener("click", function (event) {
     const button = event.target.closest("button");
     if (!button) {
         return;
     }
     const id = button.dataset.id;
     if (button.classList.contains("delete-button")) {
+        detailModal.hidden = true;
         handleDelete(id);
     } else if (button.classList.contains("edit-button")) {
+        detailModal.hidden = true;
         startEdit(id);
     }
 });
@@ -371,11 +506,21 @@ importInput.addEventListener("change", function () {
 });
 
 loginButton.addEventListener("click", function () {
-    loginForm.hidden = false;
+    loginModal.hidden = false;
 });
 
 loginCancel.addEventListener("click", function () {
-    loginForm.hidden = true;
+    loginModal.hidden = true;
+});
+
+loginClose.addEventListener("click", function () {
+    loginModal.hidden = true;
+});
+
+loginModal.addEventListener("click", function (event) {
+    if (event.target === loginModal) {
+        loginModal.hidden = true;
+    }
 });
 
 loginForm.addEventListener("submit", async function (event) {
