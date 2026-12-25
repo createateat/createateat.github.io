@@ -112,7 +112,18 @@
         <input type="date" id="form-date" />
       </label>
 
-      <label class="field">
+      <label class="field" id="field-wish-rating">
+        <span>想看评分</span>
+        <select id="form-wish-rating">
+          <option value="5">5 ★</option>
+          <option value="4">4 ★</option>
+          <option value="3">3 ★</option>
+          <option value="2">2 ★</option>
+          <option value="1">1 ★</option>
+        </select>
+      </label>
+
+      <label class="field" id="field-rating">
         <span>评分</span>
         <select id="form-rating">
           <option value="5">5 ★</option>
@@ -123,7 +134,12 @@
         </select>
       </label>
 
-      <label class="field field-full">
+      <label class="field field-full" id="field-reason">
+        <span>想看原因</span>
+        <textarea id="form-reason" rows="2" placeholder="为什么想看"></textarea>
+      </label>
+
+      <label class="field field-full" id="field-summary">
         <span>一句话概括</span>
         <input type="text" id="form-summary" placeholder="用一句话概括它" />
       </label>
@@ -133,7 +149,7 @@
         <input type="file" id="form-image" accept="image/*" />
       </label>
 
-      <label class="field field-full">
+      <label class="field field-full" id="field-note">
         <span>感受</span>
         <textarea id="form-note" rows="3" placeholder="写下你的感受"></textarea>
       </label>

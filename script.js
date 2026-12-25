@@ -18,7 +18,14 @@ const formType = document.getElementById("form-type");
 const formTitle = document.getElementById("form-title");
 const formCreator = document.getElementById("form-creator");
 const formDate = document.getElementById("form-date");
+const fieldWishRating = document.getElementById("field-wish-rating");
+const fieldRating = document.getElementById("field-rating");
+const fieldReason = document.getElementById("field-reason");
+const fieldSummary = document.getElementById("field-summary");
+const fieldNote = document.getElementById("field-note");
+const formWishRating = document.getElementById("form-wish-rating");
 const formRating = document.getElementById("form-rating");
+const formReason = document.getElementById("form-reason");
 const formSummary = document.getElementById("form-summary");
 const formNote = document.getElementById("form-note");
 const formImage = document.getElementById("form-image");
@@ -119,8 +126,23 @@ function autoResizeNote() {
     formNote.style.height = formNote.scrollHeight + "px";
 }
 
+function updateFormFields() {
+    const isTodo = formStatus.value === "todo";
+    fieldWishRating.hidden = !isTodo;
+    fieldReason.hidden = !isTodo;
+    fieldRating.hidden = isTodo;
+    fieldSummary.hidden = isTodo;
+    fieldNote.hidden = isTodo;
+}
+
 function cardHtml(item) {
     const info = typeInfo[item.type];
+    const isTodo = (item.status || "done") === "todo";
+
+    const ratingValue = isTodo ? item.wish_rating : item.rating;
+    const starsHtml = ratingValue ? `<div class="stars">${stars(ratingValue)}</div>` : "";
+    const text = isTodo ? (item.reason || "") : (item.summary || "");
+
     return `
     <article class="card ${item.type}" data-id="${item.id}">
       ${item.image
@@ -131,8 +153,8 @@ function cardHtml(item) {
         <span class="date">${item.date || ""}</span>
       </div>
       <h2 class="card-title">${item.title}</h2>
-      <div class="stars">${stars(item.rating)}</div>
-      <p class="card-summary">${item.summary || ""}</p>
+      ${starsHtml}
+      <p class="card-summary">${text}</p>
     </article>
   `;
 }
@@ -175,6 +197,7 @@ function showList(status) {
     currentFilter = "all";
     setActiveTab("all");
     formStatus.value = status;
+    updateFormFields();
     listTitle.textContent = status === "todo" ? "To Do" : "Done";
     homeView.hidden = true;
     listView.hidden = false;
@@ -213,7 +236,7 @@ function renderList() {
         if (currentFilter !== "all" && item.type !== currentFilter) {
             return false;
         }
-        const text = (item.title + " " + (item.creator || "") + " " + (item.summary || "") + " " + (item.note || "")).toLowerCase();
+        const text = (item.title + " " + (item.creator || "") + " " + (item.summary || "") + " " + (item.note || "") + " " + (item.reason || "")).toLowerCase();
         if (keyword && text.indexOf(keyword) === -1) {
             return false;
         }
@@ -240,6 +263,23 @@ function openDetail(id) {
     }
 
     const info = typeInfo[item.type];
+    const isTodo = (item.status || "done") === "todo";
+
+    let ratingHtml = "";
+    let contentHtml = "";
+    if (isTodo) {
+        if (item.wish_rating) {
+            ratingHtml = `<div class="stars">${stars(item.wish_rating)}</div>`;
+        }
+        contentHtml = `<p class="detail-note">${item.reason || ""}</p>`;
+    } else {
+        ratingHtml = `<div class="stars">${stars(item.rating)}</div>`;
+        contentHtml = `
+      ${item.summary ? `<p class="detail-summary">${item.summary}</p>` : ""}
+      <p class="detail-note">${item.note || ""}</p>
+    `;
+    }
+
     const admin = isLoggedIn
         ? `
       <div class="detail-actions">
@@ -257,9 +297,8 @@ function openDetail(id) {
     <h2 class="detail-title">${item.title}</h2>
     ${item.creator ? `<p class="detail-creator">${info.creatorLabel}：${item.creator}</p>` : ""}
     ${item.date ? `<p class="detail-date">日期：${item.date}</p>` : ""}
-    <div class="stars">${stars(item.rating)}</div>
-    ${item.summary ? `<p class="detail-summary">${item.summary}</p>` : ""}
-    <p class="detail-note">${item.note || ""}</p>
+    ${ratingHtml}
+    ${contentHtml}
     ${admin}
   `;
 
@@ -326,11 +365,14 @@ function startEdit(id) {
 
     editingId = id;
     formStatus.value = item.status || "done";
+    updateFormFields();
     formType.value = item.type;
     formTitle.value = item.title;
     formCreator.value = item.creator || "";
     formDate.value = item.date || "";
+    formWishRating.value = String(item.wish_rating || 5);
     formRating.value = String(item.rating);
+    formReason.value = item.reason || "";
     formSummary.value = item.summary || "";
     formNote.value = item.note || "";
 
@@ -346,6 +388,7 @@ function resetForm() {
     entryForm.reset();
     formNote.style.height = "";
     formStatus.value = currentStatus;
+    updateFormFields();
     entryForm.hidden = true;
     addButton.textContent = "＋ 新增";
     formHeading.textContent = "新增一条记录";
@@ -420,11 +463,13 @@ for (const tab of tabs) {
 searchInput.addEventListener("input", render);
 sortSelect.addEventListener("change", render);
 formNote.addEventListener("input", autoResizeNote);
+formStatus.addEventListener("change", updateFormFields);
 
 addButton.addEventListener("click", function () {
     if (entryForm.hidden) {
         entryForm.hidden = false;
         addButton.textContent = "－ 收起";
+        updateFormFields();
     } else {
         resetForm();
     }
@@ -434,6 +479,8 @@ cancelButton.addEventListener("click", resetForm);
 
 entryForm.addEventListener("submit", async function (event) {
     event.preventDefault();
+
+    const isTodo = formStatus.value === "todo";
 
     let image = "";
     if (editingId) {
@@ -455,10 +502,12 @@ entryForm.addEventListener("submit", async function (event) {
         title: formTitle.value.trim(),
         creator: formCreator.value.trim(),
         date: formDate.value,
-        rating: Number(formRating.value),
-        summary: formSummary.value.trim(),
-        note: formNote.value.trim(),
-        image: image
+        image: image,
+        rating: isTodo ? null : Number(formRating.value),
+        summary: isTodo ? "" : formSummary.value.trim(),
+        note: isTodo ? "" : formNote.value.trim(),
+        wish_rating: isTodo ? Number(formWishRating.value) : null,
+        reason: isTodo ? formReason.value.trim() : ""
     };
 
     if (editingId) {
