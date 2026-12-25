@@ -156,6 +156,16 @@
   </div>
 </div>
 
+<div class="gate" id="password-gate">
+  <form class="gate-box" id="gate-form">
+    <h1 class="gate-title">记录</h1>
+    <p class="gate-hint">请输入访问密码</p>
+    <input type="password" id="gate-input" placeholder="访问密码" autocomplete="current-password" />
+    <button type="submit" class="save-button">进入</button>
+    <p class="gate-error" id="gate-error" hidden>密码不正确</p>
+  </form>
+</div>
+
 <script src="supabase.min.js"></script>
 <script src="data.js"></script>
 <script src="script.js"></script>

@@ -963,3 +963,63 @@ h1 {
         font-size: 22px;
     }
 }
+
+.gate {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: linear-gradient(180deg, #fbfaf8 0%, #f3f0ea 100%);
+}
+
+.gate-box {
+    background: #ffffff;
+    border: 1px solid #e8e4dc;
+    border-radius: 8px;
+    padding: 36px 28px;
+    width: 100%;
+    max-width: 360px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.12);
+    text-align: center;
+}
+
+.gate-title {
+    font-family: Georgia, "Times New Roman", "Songti SC", "SimSun", serif;
+    font-size: 30px;
+    letter-spacing: 0;
+    margin: 0 0 8px;
+}
+
+.gate-hint {
+    color: #8a847a;
+    margin: 0 0 20px;
+}
+
+.gate-box input {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #d9d6d0;
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 15px;
+    margin-bottom: 12px;
+}
+
+.gate-box input:focus {
+    outline: none;
+    border-color: #a4493b;
+    box-shadow: 0 0 0 3px rgba(164, 73, 59, 0.10);
+}
+
+.gate-box .save-button {
+    width: 100%;
+}
+
+.gate-error {
+    color: #b4573f;
+    margin: 12px 0 0;
+    font-size: 13px;
+}

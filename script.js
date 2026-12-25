@@ -1,5 +1,6 @@
 const SUPABASE_URL = "https://sqjprvmwjnhdvrgnvybs.supabase.co";  // 换成你的 Project URL
 const SUPABASE_KEY = "sb_publishable_vKihRq4eJdq18GYzLCgZFQ_OZ2BMZ23";        // 换成你的 Publishable key
+const SITE_PASSWORD_HASH = "557ea52ce46dbf0ce61d7239a3316f6727bbb08b1216113b4fae4bcef5cf41de";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -41,6 +42,10 @@ const doneCount = document.getElementById("done-count");
 const detailModal = document.getElementById("detail-modal");
 const detailClose = document.getElementById("detail-close");
 const detailContent = document.getElementById("detail-content");
+const passwordGate = document.getElementById("password-gate");
+const gateForm = document.getElementById("gate-form");
+const gateInput = document.getElementById("gate-input");
+const gateError = document.getElementById("gate-error");
 
 const typeInfo = {
     book:  { label: "阅读", creatorLabel: "作者" },
@@ -57,6 +62,14 @@ let isLoggedIn = false;
 
 function makeId() {
     return Date.now() + "-" + Math.floor(Math.random() * 10000);
+}
+
+async function hashPassword(text) {
+    const data = new TextEncoder().encode(text);
+    const hash = await crypto.subtle.digest("SHA-256", data);
+    return Array.from(new Uint8Array(hash)).map(function (b) {
+        return b.toString(16).padStart(2, "0");
+    }).join("");
 }
 
 async function loadRecords() {
@@ -545,4 +558,22 @@ logoutButton.addEventListener("click", async function () {
     updateAuthUI();
 });
 
-init();
+gateForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
+
+    const inputHash = await hashPassword(gateInput.value);
+    if (inputHash === SITE_PASSWORD_HASH) {
+        sessionStorage.setItem("site-unlocked", "1");
+        passwordGate.hidden = true;
+        gateError.hidden = true;
+        gateInput.value = "";
+        init();
+    } else {
+        gateError.hidden = false;
+    }
+});
+
+if (sessionStorage.getItem("site-unlocked") === "1") {
+    passwordGate.hidden = true;
+    init();
+}
